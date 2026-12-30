@@ -1,0 +1,11 @@
+{
+  "name": "contrast-proof",
+  "version": "1.0.0",
+  "description": "Whole-palette WCAG 2.x contrast checker with colour-vision simulation and nearest passing fixes.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}
