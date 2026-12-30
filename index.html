@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrast Proof, whole-palette WCAG contrast checker</title>
+<meta name="description" content="Check every text and background pair in a palette of up to six colours against WCAG 2.x contrast levels, simulate colour vision, and find the nearest passing fix.">
+<link rel="canonical" href="https://contrastproof.productbyronee.me/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Contrast Proof, whole-palette WCAG contrast checker">
+<meta property="og:description" content="Every pair in your palette, checked at once. Ratios, AA and AAA verdicts, colour-vision simulation, and a nearest passing fix.">
+<meta property="og:url" content="https://contrastproof.productbyronee.me/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='16' width='16' height='16' fill='%23ffffff'/%3E%3Crect y='16' width='16' height='16' fill='%23ff4d2e'/%3E%3Crect x='16' y='16' width='16' height='16' fill='%230055cc'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="https://auth.productbyronee.me/admin-check.js" defer></script>
+<script type="module" src="assets/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#palette-heading">Skip to the palette editor</a>
+<header class="masthead">
+  <div class="checker" aria-hidden="true"></div>
+  <div class="masthead-inner">
+    <p class="kicker">Contrast Proof</p>
+    <h1>Every pair in your palette, checked at once.</h1>
+    <p class="lede">Most checkers test one text colour on one background. Real products mix a whole palette, so this tool checks all of it, shows where it fails, and finds the nearest colour that passes.</p>
+    <p id="admin-badge" class="admin-badge" hidden>Admin unlocked, full access</p>
+  </div>
+  <div id="swatch-wall" class="swatch-wall" aria-label="Your palette as colour blocks. Activate a block to copy its hex value."></div>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="palette-heading">
+    <div class="panel-head">
+      <h2 id="palette-heading">1. Your palette</h2>
+      <p>Two to six colours. Name each one, type a hex value or use the picker, and everything below updates as you go.</p>
+    </div>
+    <div id="palette-list" class="palette-list"></div>
+    <div class="button-row">
+      <button type="button" id="add-colour" class="btn btn-dark">Add a colour</button>
+      <button type="button" id="load-passing" class="btn">Load a passing palette</button>
+      <button type="button" id="load-tricky" class="btn">Load a tricky palette</button>
+      <button type="button" id="reset" class="btn btn-quiet">Reset</button>
+    </div>
+    <p id="palette-status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="summary-heading">
+    <div class="panel-head">
+      <h2 id="summary-heading">2. The verdict</h2>
+    </div>
+    <div id="summary" class="summary-grid"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="matrix-heading">
+    <div class="panel-head">
+      <h2 id="matrix-heading">3. Contrast matrix</h2>
+      <p>Each cell is text in the row colour on the column colour. Badges read AA normal at 4.5 to 1, AA large at 3 to 1, AAA normal at 7 to 1, and AAA large at 4.5 to 1.</p>
+    </div>
+    <div class="matrix-scroll" tabindex="0" role="region" aria-label="Contrast matrix, scrollable">
+      <table id="matrix" class="matrix"></table>
+    </div>
+    <div id="pair-cards" class="pair-cards" aria-label="Contrast pairs as cards"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="fix-heading">
+    <div class="panel-head">
+      <h2 id="fix-heading">4. Fix a failing pair</h2>
+      <p>Pairs below AA normal, with the nearest passing text colour found by moving lightness only, so the hue family stays put. Apply a fix to update that palette colour.</p>
+    </div>
+    <div id="fix-list" class="fix-list"></div>
+    <p id="fix-status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="vision-heading">
+    <div class="panel-head">
+      <h2 id="vision-heading">5. Colour-vision simulation</h2>
+      <p>How the palette may look under four kinds of colour vision. These are simulations, approximations for design checking, not a clinical model.</p>
+    </div>
+    <div id="vision" class="vision"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="export-heading">
+    <div class="panel-head">
+      <h2 id="export-heading">6. Take it with you</h2>
+    </div>
+    <div class="button-row">
+      <button type="button" id="copy-css" class="btn btn-dark">Copy CSS variables</button>
+      <button type="button" id="download-css" class="btn">Download palette as .css</button>
+      <button type="button" id="download-txt" class="btn">Download palette as .txt</button>
+    </div>
+    <p id="export-status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel panel-limits" aria-labelledby="limits-heading">
+    <div class="panel-head">
+      <h2 id="limits-heading">Honest limits</h2>
+    </div>
+    <ul class="limits">
+      <li>This tool does WCAG 2.x contrast maths only. It is not a full accessibility audit, and passing here does not make a product accessible.</li>
+      <li>Colour-vision rows are simulations using standard matrices. Real perception varies from person to person.</li>
+      <li>Contrast is only one part of legibility. Type size, weight, spacing, and context still matter, which is why large-text levels exist.</li>
+      <li>Your palette is stored only in this browser, on this device. Nothing is sent anywhere.</li>
+    </ul>
+  </section>
+
+  <section id="enquiry" class="panel panel-enquiry" aria-labelledby="enquiry-heading">
+    <div class="panel-head">
+      <h2 id="enquiry-heading">Want a second pair of eyes?</h2>
+      <p>If your product palette needs an accessibility clean-up, send Ronee a message on LinkedIn with the colours you are working with and where they are used.</p>
+    </div>
+    <p><a class="btn btn-dark btn-link" href="https://www.linkedin.com/in/roneemedhi/" target="_blank" rel="noopener">Message Ronee on LinkedIn</a></p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="checker" aria-hidden="true"></div>
+  <p>© Ronee Medhi · <a href="https://productbyronee.me/">productbyronee.me</a> · <a href="https://www.linkedin.com/in/roneemedhi/">LinkedIn</a></p>
+</footer>
+</body>
+</html>
