@@ -99,3 +99,82 @@ test("hsl round trip keeps the colour", () => {
   const hsl = hexToHsl("#336699");
   assert.equal(hslToHex(hsl.h, hsl.s, hsl.l), "#336699");
 });
+
+import {
+  parseRgb,
+  parseColour,
+  rgbToHex,
+  clampInput,
+  MAX_INPUT,
+} from "../assets/logic.js";
+
+test("rgb() input parses, invalid rgb is rejected not guessed", () => {
+  assert.equal(parseRgb("rgb(0, 85, 204)").hex, "#0055cc");
+  assert.equal(parseRgb("RGB(255,255,255)").hex, "#ffffff");
+  assert.equal(parseColour("rgb(17, 17, 17)").hex, "#111111");
+  assert.equal(parseColour("#0055cc").hex, "#0055cc");
+  for (const bad of [
+    "rgb(256, 0, 0)", "rgb(-1, 0, 0)", "rgb(1.5, 0, 0)",
+    "rgb(100%, 0%, 0%)", "rgba(0, 0, 0, 0.5)", "rgb(a, b, c)",
+    "rgb(0, 0)", "rgb(0, 0, 0, 0)", "rgb()",
+    "#1234", "#12345678", "#", "", "   ", null, undefined, 42,
+  ]) {
+    assert.equal(parseColour(bad), null, JSON.stringify(bad));
+  }
+});
+
+test("channel extremes 0 and 255 are exact", () => {
+  assert.equal(rgbToHex(0, 0, 0), "#000000");
+  assert.equal(rgbToHex(255, 255, 255), "#ffffff");
+  assert.equal(parseRgb("rgb(0, 255, 0)").hex, "#00ff00");
+  assert.equal(relativeLuminance({ r: 0, g: 0, b: 0 }), 0);
+  assert.ok(Math.abs(relativeLuminance({ r: 255, g: 255, b: 255 }) - 1) < 0.0001);
+  assert.equal(contrastRatio("#000000", "#000000"), 1);
+  assert.equal(contrastRatio("#ffffff", "#ffffff"), 1);
+  assert.equal(contrastRatio("#000000", "#ffffff").toFixed(2), "21.00");
+  assert.equal(contrastRatio("rgb(0, 0, 0)", "rgb(255, 255, 255)").toFixed(2), "21.00");
+});
+
+test("large numbers clamp to 1,000,000 first, then real ranges apply", () => {
+  assert.equal(MAX_INPUT, 1000000);
+  assert.deepEqual(clampInput(10000000), { value: 1000000, clamped: true });
+  assert.deepEqual(clampInput(-5), { value: 0, clamped: true });
+  assert.deepEqual(clampInput(9), { value: 9, clamped: false });
+  assert.deepEqual(clampInput(Infinity), { value: 0, clamped: true });
+  // A clamped channel is still out of 0..255, so rgb() rejects it
+  // instead of wrapping 10,000,000 into a different colour.
+  assert.equal(parseRgb("rgb(10000000, 0, 0)"), null);
+  // Direct channel maths clamps to the channel range and never NaNs.
+  assert.equal(rgbToHex(10000000, -10000000, NaN), "#ff0000");
+  assert.equal(rgbToHex(Infinity, -Infinity, undefined), "#000000");
+  assert.match(hslToHex(10000000, 10000000, 10000000), /^#[0-9a-f]{6}$/);
+  assert.match(hslToHex(NaN, NaN, NaN), /^#[0-9a-f]{6}$/);
+  assert.equal(relativeLuminance({ r: NaN, g: 0, b: 0 }), null);
+  assert.equal(nearestPassingFix("#000000", "#ffffff", 10000000), null);
+  assert.equal(nearestPassingFix("#000000", "#ffffff", NaN), null);
+  assert.equal(verdicts(Infinity), null);
+  assert.equal(verdicts(NaN), null);
+});
+
+test("identical distinct colours ratio 1, summary caps huge palettes", () => {
+  const summary = paletteSummary([
+    { name: "A", hex: "#336699" },
+    { name: "B", hex: "rgb(51, 102, 153)" },
+  ]);
+  assert.equal(summary.worst.ratio, 1);
+  const huge = paletteSummary(Array.from({ length: 1000 }, () => ({ name: "X", hex: "#000000" })));
+  assert.equal(huge.colourCount, 6);
+  assert.equal(huge.truncated, true);
+  assert.equal(huge.totalPairs, 30);
+});
+
+test("duplicate css variable names are disambiguated", () => {
+  const css = cssVariables([
+    { name: "Brand", hex: "#0055cc" },
+    { name: "Brand", hex: "#111111" },
+    { name: "Brand!", hex: "rgb(255, 255, 255)" },
+  ]);
+  assert.match(css, /--brand: #0055cc;/);
+  assert.match(css, /--brand-2: #111111;/);
+  assert.match(css, /--brand-3: #ffffff;/);
+});
