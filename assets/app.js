@@ -1,5 +1,5 @@
 import {
-  parseHex,
+  parseColour,
   contrastRatio,
   verdicts,
   simulateColourVision,
@@ -45,8 +45,8 @@ function loadPalette() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length >= MIN_COLOURS) {
         return parsed.slice(0, MAX_COLOURS).map((c) => ({
-          name: String(c.name || "Colour"),
-          hex: String(c.hex || "#000000"),
+          name: String(c.name || "Colour").slice(0, 40),
+          hex: String(c.hex || "#000000").slice(0, 32),
         }));
       }
     }
@@ -80,7 +80,7 @@ function readableTextOn(hex) {
 function validColours() {
   return palette
     .map((colour, index) => {
-      const parsed = parseHex(colour.hex);
+      const parsed = parseColour(colour.hex);
       return parsed ? { name: colour.name, hex: parsed.hex, index } : null;
     })
     .filter(Boolean);
@@ -100,7 +100,7 @@ function renderEditor() {
   const list = document.getElementById("palette-list");
   list.replaceChildren();
   palette.forEach((colour, index) => {
-    const parsed = parseHex(colour.hex);
+    const parsed = parseColour(colour.hex);
     const card = el("div", "colour-card");
     card.dataset.index = String(index);
 
@@ -129,19 +129,21 @@ function renderEditor() {
     const hexRow = el("div", "hex-row");
     const hexField = el("div", "field");
     const hexId = "colour-hex-" + index;
-    const hexLabel = el("label", "", "Hex value");
+    const hexLabel = el("label", "", "Hex or rgb value");
     hexLabel.htmlFor = hexId;
     const hexInput = el("input");
     hexInput.type = "text";
     hexInput.id = hexId;
     hexInput.value = colour.hex;
     hexInput.spellcheck = false;
+    hexInput.placeholder = "#0055cc or rgb(0, 85, 204)";
+    hexInput.maxLength = 32;
     hexInput.autocomplete = "off";
     hexInput.setAttribute("aria-describedby", "colour-error-" + index);
     const error = el("p", "field-error");
     error.id = "colour-error-" + index;
     error.hidden = Boolean(parsed);
-    if (!parsed) error.textContent = "That is not a valid hex colour. Try a value like #0055cc.";
+    if (!parsed) error.textContent = "That is not a valid colour. Try #0055cc or rgb(0, 85, 204), with channels from 0 to 255. Numbers above 1,000,000 are clamped to 1,000,000 first, then rejected, so a huge value never wraps into a different colour.";
     hexInput.setAttribute("aria-invalid", parsed ? "false" : "true");
 
     const picker = el("input");
@@ -151,9 +153,9 @@ function renderEditor() {
 
     hexInput.addEventListener("input", () => {
       palette[index].hex = hexInput.value;
-      const now = parseHex(hexInput.value);
+      const now = parseColour(hexInput.value);
       error.hidden = Boolean(now);
-      if (!now) error.textContent = "That is not a valid hex colour. Try a value like #0055cc.";
+      if (!now) error.textContent = "That is not a valid colour. Try #0055cc or rgb(0, 85, 204), with channels from 0 to 255. Numbers above 1,000,000 are clamped to 1,000,000 first, then rejected, so a huge value never wraps into a different colour.";
       hexInput.setAttribute("aria-invalid", now ? "false" : "true");
       if (now) {
         picker.value = now.hex;

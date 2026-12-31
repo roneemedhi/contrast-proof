@@ -14,7 +14,8 @@ It does WCAG 2.x contrast maths only. It is not a full accessibility audit, and 
 
 ## Key Capabilities
 
-- Palette editor for two to six named colours, with hex input and a native colour picker kept in sync, and inline errors for invalid hex values.
+- Palette editor for two to six named colours, with hex or rgb(0, 85, 204) input and a native colour picker kept in sync, and inline errors for invalid values. Channels run from 0 to 255; very large numbers are clamped to 1,000,000 before checking, then rejected with an explanation rather than wrapping into a different colour.
+- Light and dark themes with a persistent toggle that respects the operating system preference on first visit. Both themes are proved against WCAG AA by the test suite using this tool's own contrast maths, light text at 18.88 to 1 and dark text at 17.40 to 1.
 - Contrast matrix of every ordered pair, with the ratio to two decimals and pass or fail badges for AA normal, AA large, AAA normal, and AAA large.
 - Summary of pairs passing AA normal, plus the best and worst pairs in the palette.
 - Colour-vision simulation rows for protanopia, deuteranopia, tritanopia, and achromatopsia, using standard simulation matrices.
